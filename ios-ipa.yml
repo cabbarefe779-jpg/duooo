@@ -1,0 +1,28 @@
+name: DUOBATTLE iPhone IPA
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Kaynakları al
+        uses: actions/checkout@v4
+      - name: Yatay iPhone IPA derle
+        run: |
+          set -eu
+          xcodebuild -project DUOBATTLE.xcodeproj -scheme DUOBATTLE -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath "$RUNNER_TEMP/duobattle-build" ARCHS=arm64 CODE_SIGNING_ALLOWED=NO build
+          APP="$RUNNER_TEMP/duobattle-build/Build/Products/Release-iphoneos/DUOBATTLE.app"
+          test -f "$APP/DUOBATTLE" && test -f "$APP/DUOBATTLE.html"
+          mkdir -p "$RUNNER_TEMP/archive/Payload"
+          ditto "$APP" "$RUNNER_TEMP/archive/Payload/DUOBATTLE.app"
+          mkdir -p DUOBATTLE-IPA
+          (cd "$RUNNER_TEMP/archive" && /usr/bin/zip -qr "$GITHUB_WORKSPACE/DUOBATTLE-IPA/DUOBATTLE-Sideloadly.ipa" Payload)
+      - name: IPA dosyasını indirilebilir yap
+        uses: actions/upload-artifact@v4
+        with:
+          name: DUOBATTLE-Sideloadly
+          path: DUOBATTLE-IPA/DUOBATTLE-Sideloadly.ipa
+          if-no-files-found: error
